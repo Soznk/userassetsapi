@@ -37,7 +37,7 @@ jobs:
 
       - name: Run linting checks # 代码风格检查
         run: |
-          echo "假装检查了代码风格"
+          echo "假装检查了代码风格 大母猪"
 
       - name: Run tests with coverage # 跑测试 + 生成覆盖率报告 + 检查覆盖率阈值（低于80%报错）
         run: |
