@@ -145,7 +145,9 @@ userassetsapi/
 
 ## CI/CD 流水线
 
-项目使用 GitHub Actions 进行持续集成:
+项目使用 GitHub Actions 进行持续集成和持续部署:
+
+### CI (持续集成)
 
 - **触发条件**: Push 到 main 分支或创建 Pull Request
 - **流水线步骤**:
@@ -156,7 +158,26 @@ userassetsapi/
   5. 运行测试
   6. 生成覆盖率报告
 
-查看工作流配置: `.github/workflows/ci.yml`
+查看配置: `.github/workflows/ci.yml`
+
+### CD (持续部署)
+
+- **触发方式**: 手动触发 (推荐) 或 CI 成功后自动触发
+- **支持环境**: staging (预发布), production (生产)
+- **部署流程**:
+  1. 安装依赖
+  2. 运行数据库迁移
+  3. 部署到云平台
+  4. 运行冒烟测试
+  5. 发送部署通知
+
+**手动触发步骤:**
+1. 进入 GitHub Actions > CD Pipeline
+2. 点击 "Run workflow"
+3. 选择部署环境 (staging/production)
+4. 点击运行
+
+查看详细部署指南: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 ## 数据库设计
 
