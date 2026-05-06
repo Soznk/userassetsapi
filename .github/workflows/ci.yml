@@ -1,54 +1,53 @@
-name: CI Pipeline
+name: 牢吴のuserassetsapi-CI Pipeline
 
+# push或者提pr到main分支时触发 CI Pipeline
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
-  workflow_dispatch:
+  workflow_dispatch: # 允许手动触发
 
 jobs:
-  lint-and-test:
-    runs-on: ubuntu-latest
+  build-soznk: # 这个job的id
+    runs-on: ubuntu-latest  # 指定运行环境
 
     steps:
-      - name: Checkout code
+      - name: Checkout code # 把你自己仓库的代码克隆到 GitHub 分配的那台 Ubuntu 虚拟机里
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Set up Python # 设置 Python 版本
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.13'
 
-      - name: Cache pip dependencies
+      - name: Cache pip dependencies # 把 pip 下载的依赖包缓存起来，下次跑 CI 就不用重新下载了，能快很多
         uses: actions/cache@v3
         with:
-          path: ~/.cache/pip
+          path: ~/.cache/pip # pip 存放下载文件的目录
           key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements*.txt') }}
           restore-keys: |
             ${{ runner.os }}-pip-
 
-      - name: Install dependencies
-        run: |
+      - name: Install dependencies # 安装依赖
+        run: |  # 1.升级 pip  2.装生产依赖  3.装开发依赖
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install -r requirements-dev.txt
 
-      - name: Run linting checks
+      - name: Run linting checks # 代码风格检查
         run: |
-          echo "Linting checks would run here"
-          echo "Configure black, flake8, mypy as needed"
+          echo "假装检查了代码风格"
 
-      - name: Run tests with coverage
+      - name: Run tests with coverage # 跑测试 + 生成覆盖率报告 + 检查覆盖率阈值（低于80%报错）
         run: |
-          pytest tests/ -v --cov=app --cov-report=xml --cov-report=html
+          pytest tests/ -v --cov=app --cov-report=xml --cov-report=html --cov-fail-under=80
 
-      - name: Upload coverage report
+      # 干什么：把上一步生成的 htmlcov/ 目录打包上传，作为“产物”存到 GitHub
+      # 为什么：工作流跑完，虚拟机就销毁了。不上传的话报告也就没了
+      # 去哪找：Actions 里点进某次运行，页面底部有 Artifacts 下载区
+      - name: Upload coverage report # 上传覆盖率报告
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
           path: htmlcov/
-
-      - name: Check coverage threshold
-        run: |
-          pytest tests/ --cov=app --cov-fail-under=80
