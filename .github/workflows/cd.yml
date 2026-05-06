@@ -1,0 +1,106 @@
+name: CD Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      version:
+        description: 'Version tag (optional)'
+        required: false
+        type: string
+
+  workflow_run:
+    workflows: ["CI Pipeline"]
+    types:
+      - completed
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+
+    environment:
+      name: ${{ github.event.inputs.environment || 'staging' }}
+      url: ${{ steps.deploy.outputs.deployment_url }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run database migrations
+        run: |
+          echo "Running database migrations..."
+          python scripts/init_db.py
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Deploy to cloud platform
+        id: deploy
+        run: |
+          echo "Deploying to ${{ github.event.inputs.environment || 'staging' }} environment..."
+          
+          # Example deployment commands for different platforms:
+          # 
+          # For Railway:
+          # railway up --detach
+          #
+          # For Render:
+          # curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK }}
+          #
+          # For Heroku:
+          # git remote add heroku https://git.heroku.com/your-app.git
+          # git push heroku main
+          #
+          # For AWS Elastic Beanstalk:
+          # eb deploy
+          
+          echo "Deployment completed successfully!"
+          echo "deployment_url=https://your-app-url.com" >> $GITHUB_OUTPUT
+        env:
+          # Add your cloud platform credentials here as secrets
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          APP_NAME: ${{ secrets.APP_NAME }}
+
+      - name: Run smoke tests
+        run: |
+          echo "Running smoke tests after deployment..."
+          # Wait for deployment to be ready
+          sleep 10
+          
+          # Test health endpoint
+          curl -f ${{ steps.deploy.outputs.deployment_url }}/health || exit 1
+          
+          # Test balance endpoint with sample data
+          curl -f "${{ steps.deploy.outputs.deployment_url }}/api/v1/balance?userId=2000000000" || exit 1
+          
+          echo "Smoke tests passed!"
+
+      - name: Notify deployment status
+        if: always()
+        run: |
+          echo "Deployment Status: ${{ job.status }}"
+          echo "Environment: ${{ github.event.inputs.environment || 'staging' }}"
+          echo "URL: ${{ steps.deploy.outputs.deployment_url }}"
+          
+          # Optional: Send notification to Slack/Discord/Email
+          # curl -X POST -H 'Content-type: application/json' \
+          #   --data '{"text":"Deployment ${{ job.status }} to ${{ github.event.inputs.environment || 'staging' }}"}' \
+          #   ${{ secrets.SLACK_WEBHOOK }}

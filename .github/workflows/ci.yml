@@ -1,4 +1,4 @@
-name: 牢吴のuserassetsapi-CI Pipeline
+name: 牢吴のCI Pipeline
 
 # push或者提pr到main分支时触发 CI Pipeline
 on:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch: # 允许手动触发
 
 jobs:
-  build-soznk: # 这个job的id
+  job_ci: # 这个job的id
     runs-on: ubuntu-latest  # 指定运行环境
 
     steps:
